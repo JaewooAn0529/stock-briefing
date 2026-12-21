@@ -1,17 +1,28 @@
 {
-  "generated_at": "2026-09-09T21:46:11+09:00",
+  "generated_at": "2026-11-09T22:58:10+09:00",
   "source": "KRX 직접 호출 (pykrx)",
   "backend_commit": null,
-  "date_range": [
-    "20230223",
-    "20230303"
+  "requested_range_this_run": [
+    "20260917",
+    "20261106"
+  ],
+  "data_range_in_file": [
+    "2023-01-02",
+    "2026-11-09"
+  ],
+  "coverage_gaps": [
+    {
+      "from": "2025-10-03",
+      "to": "2025-10-09",
+      "missing_calendar_days": 7
+    }
   ],
   "market": "KOSPI",
   "top_n": 20,
-  "row_count": 1000,
-  "trading_days_this_run": 6,
-  "skipped_days_this_run": 3,
-  "trading_days_total_in_file": 50,
+  "row_count": 18760,
+  "trading_days_this_run": 33,
+  "skipped_days_this_run": 18,
+  "trading_days_total_in_file": 938,
   "incomplete_stopped_at": null,
   "note": "news_count는 과거 날짜에 대해 항상 비어 있습니다 — 네이버 뉴스 검색 API가 최신 기사만 색인하고 과거 날짜 아카이브를 지원하지 않아, 실측으로 확인 후 역사적 조회를 채우지 않기로 했습니다."
 }

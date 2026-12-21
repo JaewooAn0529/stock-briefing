@@ -22,7 +22,7 @@ import argparse
 import json
 import subprocess
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -48,6 +48,31 @@ CHECKPOINT_EVERY = 25
 
 class HardStop(Exception):
     """재시도를 다 써도 회복 안 됨 — 나머지 날짜를 '휴장일'로 오기록하느니 멈춘다."""
+
+
+def coverage_gaps(dates: set[date], min_gap_days: int = 7) -> list[dict]:
+    """실제로 비어 있는 구간을 찾아 돌려준다.
+
+    메타데이터가 "이번 실행"만 기록하면, 파일에 3년 중 2년만 들어 있어도
+    겉보기엔 멀쩡해 보인다(실제로 그런 상태였다 — 2024-11~2026-08 21개월이
+    통째로 비어 있는데 최대 날짜는 '오늘'이라 아무도 눈치채지 못했다).
+    그래서 커버리지 구멍 자체를 계보 기록에 남긴다.
+
+    공휴일 연휴로 며칠 비는 건 정상이므로 min_gap_days 미만은 무시한다.
+    """
+    if not dates:
+        return []
+    ordered = sorted(dates)
+    gaps = []
+    for prev, nxt in zip(ordered, ordered[1:]):
+        missing = (nxt - prev).days - 1
+        if missing >= min_gap_days:
+            gaps.append({
+                "from": (prev + timedelta(days=1)).isoformat(),
+                "to": (nxt - timedelta(days=1)).isoformat(),
+                "missing_calendar_days": missing,
+            })
+    return gaps
 
 
 def backend_commit() -> str | None:
@@ -191,12 +216,19 @@ def main() -> int:
 
     combined = pd.read_csv(OUT_PATH, dtype={"date": str, "ticker": str})
 
+    file_dates = {date.fromisoformat(d) for d in combined["date"].unique()}
+    gaps = coverage_gaps(file_dates)
+
     meta = {
         "generated_at": datetime.now(KST).isoformat(timespec="seconds"),
         "source": ("KRX 직접 호출 (pykrx)" if args.source == "krx"
                    else "StockResearchMac backend (local FastAPI, /research/daily-snapshot)"),
         "backend_commit": backend_commit() if args.source == "backend" else None,
-        "date_range": [args.start, args.end],
+        # 이번 실행이 요청한 구간과, 파일이 실제로 담고 있는 구간은 다르다 —
+        # 둘을 같은 이름으로 뭉뚱그리면 "3년치 받았다"는 착각을 낳는다.
+        "requested_range_this_run": [args.start, args.end],
+        "data_range_in_file": [min(file_dates).isoformat(), max(file_dates).isoformat()],
+        "coverage_gaps": gaps,
         "market": args.market,
         "top_n": args.top_n,
         "row_count": int(len(combined)),
